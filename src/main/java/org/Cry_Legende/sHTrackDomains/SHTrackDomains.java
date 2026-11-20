@@ -97,7 +97,6 @@ public class SHTrackDomains {
             new ShTrackDomainsCommand(this)
         );
 
-        logger.info("SHTrackDomains active !");
 
         // Sauvegarde automatique toutes les 5 minutes (identique a la version BungeeCord)
         proxy.getScheduler().buildTask(this, () -> dataManager.saveData())

@@ -114,7 +114,6 @@ class DataManager {
                 yaml().dump(root, writer);
             }
             Files.move(tmp, dataFile, StandardCopyOption.REPLACE_EXISTING);
-            logger.info("Donnees sauvegardees dans data.yml.");
         } catch (Exception e) {
             logger.error("Erreur lors de la sauvegarde de data.yml", e);
         }
