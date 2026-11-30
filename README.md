@@ -4,7 +4,7 @@
 
 # SHTrackDomains
 
-*Statistiques de connexion par domaine*
+*Statistiques de connexion et d'acquisition par domaine*
 
 <img src="https://img.shields.io/badge/Velocity-3.5.1-f2a900?style=for-the-badge" alt="Velocity 3.5.1"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Proxy-3aa655?style=for-the-badge" alt="SkyHand Proxy">
 
@@ -14,14 +14,14 @@
 
 ## Présentation
 
-Statistiques de connexion par domaine
+Chaque connexion est rattachée à une « source » d'après l'adresse que le joueur a tapée. La première connexion d'un pseudo fixe sa source pour toujours, ce qui permet de savoir d'où viennent les nouveaux joueurs : liste de serveurs, créateur, campagne.
 
 Utilisé sur : **Proxy**.
 
 ## Fonctionnement
 
-- `data.yml` : compteur de connexions par adresse (`/shtrackdomains list`, `/shtrackdomains show <adresse>`), comme en 2.0.
-- Depuis la 3.0, chaque connexion est aussi écrite dans MariaDB (base de `base-de-donnees.url`) :
+- `data.yml` : compteur de connexions par adresse (`/shtrackdomains list`, `/shtrackdomains show <adresse>`).
+- Chaque connexion est aussi écrite dans MariaDB (base de `base-de-donnees.url`) :
   - `sh_acq_players` : une ligne par pseudo, avec l'adresse et la **source de sa première connexion**,
     `new_player = 1` s'il n'avait pas de compte AuthMe (ou un compte de moins de `nouveau-joueur-heures`),
     connexions et jours distincts ;
@@ -29,33 +29,53 @@ Utilisé sur : **Proxy**.
 - `<code>.example.com` sans entrée dans `sources` donne la source `<code>` : adresses de créateurs et de campagnes.
   Créateurs, campagnes, espace créateur et cadeau de première connexion : plugin `skyhandcreators` du site
   (panel « Créateurs »).
-- `temps-de-jeu.serveurs` (3.1) : serveurs dont le temps de jeu est mesuré, par joueur et par jour, dans la table
+- `temps-de-jeu.serveurs` : serveurs dont le temps de jeu est mesuré, par joueur et par jour, dans la table
   `sh_acq_playtime` (`name`, `day`, `server`, `seconds`). Un segment s'ouvre à l'arrivée sur un de ces serveurs et
   se ferme au changement de serveur ou à la déconnexion ; le temps en cours est écrit toutes les 5 minutes et à
   l'arrêt du proxy. Liste vide : pas de mesure (avertissement au démarrage). `/shtrackdomains player <pseudo>` l'affiche.
 
-Commandes (alias `/shtd`), chacune avec sa permission `shtrackdomains.admin.<sous-commande>` ; `shtrackdomains.admin` les donne toutes (LuckPerms du proxy) :
-
-| Commande | Permission | Effet |
-|---|---|---|
-| `/shtrackdomains list` | `shtrackdomains.admin.list` | domaines utilisés, joueurs en ligne et connexions au total |
-| `/shtrackdomains show <domaine>` | `shtrackdomains.admin.show` | joueurs connectés via ce domaine |
-| `/shtrackdomains sources [jours]` | `shtrackdomains.admin.sources` | nouveaux joueurs par source (venus, inscrits, revenus un 2e jour, vus 3 jours+) et connexions par source |
-| `/shtrackdomains player <pseudo>` (ancien nom `joueur`) | `shtrackdomains.admin.player` | source, historique et temps de jeu d'un joueur |
-| `/shtrackdomains reload` | `shtrackdomains.admin.reload` | relit `config.yml` et `messages.yml` ; la base de données et `temps-de-jeu.serveurs` demandent un redémarrage du proxy ; `data.yml` n'est jamais relu |
-
-Les textes sont dans `messages.yml` (créé au premier démarrage).
-
 Le client Minecraft envoie la **cible** d'un enregistrement SRV, pas l'adresse tapée : deux adresses
 qui partagent une cible SRV ne se distinguent plus. Chaque adresse publique a donc sa propre cible.
 
+Les tables `sh_acq_*` ne sont pas créées par le plugin. L'utilisateur MariaDB du plugin n'a besoin que de `SELECT`, `INSERT` et `UPDATE` sur ces tables et de `SELECT (username, regdate)` sur la table AuthMe.
+
+## Commandes
+
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/shtrackdomains list` | `/shtd` | Domaines utilisés, joueurs en ligne et connexions au total. | `shtrackdomains.admin.list` |
+| `/shtrackdomains show <domaine>` | `/shtd` | Joueurs connectés via ce domaine. | `shtrackdomains.admin.show` |
+| `/shtrackdomains sources [jours]` | `/shtd` | Nouveaux joueurs par source (venus, inscrits, revenus un 2e jour, vus 3 jours et plus) et connexions par source. | `shtrackdomains.admin.sources` |
+| `/shtrackdomains player <pseudo>` | `/shtd` | Source, historique et temps de jeu d'un joueur (la sous-commande `joueur` marche aussi). | `shtrackdomains.admin.player` |
+| `/shtrackdomains reload` | `/shtd` | Relit `config.yml` et `messages.yml`. La base de données et `temps-de-jeu.serveurs` demandent un redémarrage du proxy ; `data.yml` n'est jamais relu. | `shtrackdomains.admin.reload` |
+
+Les textes sont dans `messages.yml` (créé au premier démarrage).
+
+## Permissions
+
+Velocity ne déclare pas de permissions : elles s'accordent avec le plugin de permissions du proxy (LuckPerms), et la console a tous les droits.
+
+| Permission | Description | Par défaut |
+|---|---|---|
+| `shtrackdomains.admin` | Toutes les sous-commandes de `/shtrackdomains`. | `false` |
+| `shtrackdomains.admin.list` | `/shtrackdomains list`. | `false` |
+| `shtrackdomains.admin.show` | `/shtrackdomains show`. | `false` |
+| `shtrackdomains.admin.sources` | `/shtrackdomains sources`. | `false` |
+| `shtrackdomains.admin.player` | `/shtrackdomains player`. | `false` |
+| `shtrackdomains.admin.reload` | `/shtrackdomains reload`. | `false` |
+
 ## Configuration
 
-`config.yml` (créé au premier démarrage, chaque clé y est documentée) :
-`domaine`, `sources` (adresse → nom de source) et `base-de-donnees`
-(`actif`, `url`, `utilisateur`, `mot-de-passe`, `table-authme`, `nouveau-joueur-heures`).
-Tables : `schema.sql` dans `/skyhand/_staging-acquisition/`. L'utilisateur MariaDB `shtrackdomains`
-n'a que `SELECT/INSERT/UPDATE` sur ces tables et `SELECT (username, regdate)` sur `authme`.
+Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
+
+<pre>
+plugins/shtrackdomains/
+├── <a href="src/main/resources/config.yml">config.yml</a>     domaine, sources, base de données, temps de jeu
+├── <a href="src/main/resources/messages.yml">messages.yml</a>   messages
+└── data.yml       compteurs de connexions par adresse, écrit par le plugin
+</pre>
+
+Le fichier `config.yml` est créé au premier démarrage et chaque clé y est documentée : `domaine`, `sources` (adresse → nom de source) et `base-de-donnees` (`actif`, `url`, `utilisateur`, `mot-de-passe`, `table-authme`, `nouveau-joueur-heures`).
 
 ## Compilation
 
