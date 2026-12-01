@@ -5,10 +5,10 @@ import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,6 +34,10 @@ final class PluginConfig {
     final String authmeTable;
     final int newPlayerWindowHours;
     final Set<String> playtimeServers;
+    final int playtimeWriteSeconds;
+    final int saveSeconds;
+    final int defaultDays;
+    final int maxRows;
 
     private PluginConfig(Map<?, ?> root) {
         this.baseDomain = normalizeHost(String.valueOf(get(root, "domaine", "skyhand.fr")));
@@ -67,24 +71,60 @@ final class PluginConfig {
             });
         }
         this.playtimeServers = Set.copyOf(servers);
+        this.playtimeWriteSeconds = positive(get(playtime, "ecriture-secondes", 300), 300);
+
+        this.saveSeconds = positive(get(root, "sauvegarde-secondes", 300), 300);
+        Map<?, ?> stats = root.get("statistiques") instanceof Map<?, ?> sm ? sm : Map.of();
+        this.defaultDays = Math.clamp(positive(get(stats, "jours-par-defaut", 30), 30), 1, 3650);
+        this.maxRows = positive(get(stats, "lignes-max", 25), 25);
     }
 
     static PluginConfig load(Path dataFolder, Logger logger) throws IOException {
-        Path file = dataFolder.resolve("config.yml");
+        // « sources » et « temps-de-jeu.serveurs » sont des listes propres au serveur : jamais d'exemple du jar
+        Object loaded = new Yaml().load(readFile(dataFolder, "config.yml", logger, "sources", "temps-de-jeu.serveurs"));
+        return new PluginConfig(loaded instanceof Map<?, ?> root ? root : Map.of());
+    }
+
+    /**
+     * Texte de {@code name} dans le dossier de données, créé depuis le jar s'il manque. Les options du jar absentes du
+     * fichier y sont ajoutées (texte et commentaires du jar, rien d'autre ne change), sauf dans les sections de contenu
+     * {@code contents}. Un fichier qui n'est pas du YAML valide lève une exception et n'est pas touché.
+     */
+    static String readFile(Path dataFolder, String name, Logger logger, String... contents) throws IOException {
+        Path file = dataFolder.resolve(name);
+        String jar;
+        try (InputStream in = PluginConfig.class.getResourceAsStream("/" + name)) {
+            if (in == null) {
+                throw new IOException(name + " absent du jar");
+            }
+            jar = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
         if (!Files.exists(file)) {
             Files.createDirectories(dataFolder);
-            try (InputStream in = PluginConfig.class.getResourceAsStream("/config.yml")) {
-                if (in == null) {
-                    throw new IOException("config.yml absent du jar");
-                }
-                Files.copy(in, file);
+            Files.writeString(file, jar, StandardCharsets.UTF_8);
+            logger.info("{} cree avec les valeurs par defaut.", name);
+            return jar;
+        }
+        String text = Files.readString(file, StandardCharsets.UTF_8);
+        if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
+            text = text.substring(1);
+        }
+        // Erreur de syntaxe : levée ici, avant toute écriture
+        new Yaml().load(text);
+        FusionYaml.Resultat merge = FusionYaml.completer(text, jar, List.of(contents));
+        if (merge.erreur != null) {
+            logger.warn("{} : options nouvelles non ajoutees ({}).", name, merge.erreur);
+        } else if (!merge.ajouts.isEmpty()) {
+            try {
+                Files.writeString(file, merge.texte, StandardCharsets.UTF_8,
+                    StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+                logger.info("{} : {} option(s) ajoutee(s) : {}", name, merge.ajouts.size(), String.join(", ", merge.ajouts));
+            } catch (IOException e) {
+                logger.warn("{} : ecriture impossible ({}).", name, e.getMessage());
             }
-            logger.info("config.yml cree avec les valeurs par defaut.");
+            return merge.texte;
         }
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            Object loaded = new Yaml().load(reader);
-            return new PluginConfig(loaded instanceof Map<?, ?> root ? root : Map.of());
-        }
+        return text;
     }
 
     /**
@@ -132,6 +172,10 @@ final class PluginConfig {
     private static Object get(Map<?, ?> map, String key, Object fallback) {
         Object value = map.get(key);
         return value != null ? value : fallback;
+    }
+
+    private static int positive(Object value, int fallback) {
+        return value instanceof Number n && n.intValue() > 0 ? n.intValue() : fallback;
     }
 
     private static String clip(String s, int max) {

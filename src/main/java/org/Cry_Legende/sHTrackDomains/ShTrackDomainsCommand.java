@@ -79,7 +79,7 @@ class ShTrackDomainsCommand implements SimpleCommand {
                 if (store == null) {
                     return;
                 }
-                int days = days(args, 1, 30);
+                int days = days(args, 1, plugin.config().defaultDays);
                 store.newPlayersBySource(days).thenCombine(store.loginsBySource(days), (fresh, logins) -> {
                     send(sender, "sources-header", "days", String.valueOf(days));
                     if (fresh.isEmpty()) {

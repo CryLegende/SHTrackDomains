@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Plugin(
     id = "shtrackdomains",
     name = "SHTrackDomains",
-    version = "3.2-velocity",
+    version = "3.3.0-velocity",
     description = "Statistiques de connexion et d'acquisition par domaine",
     authors = {"Cry_Legende"}
 )
@@ -98,17 +98,20 @@ public class SHTrackDomains {
         );
 
 
-        // Sauvegarde automatique toutes les 5 minutes (identique a la version BungeeCord)
+        // Sauvegarde automatique de data.yml toutes les « sauvegarde-secondes »
+        Duration save = Duration.ofSeconds(config != null ? config.saveSeconds : 300);
         proxy.getScheduler().buildTask(this, () -> dataManager.saveData())
-            .delay(Duration.ofSeconds(300))
-            .repeat(Duration.ofSeconds(300))
+            .delay(save)
+            .repeat(save)
             .schedule();
 
-        // Temps de jeu des joueurs en ligne ecrit toutes les 5 minutes : un arret brutal en perd au plus 5
+        // Temps de jeu des joueurs en ligne ecrit toutes les « temps-de-jeu.ecriture-secondes » : un arret brutal en
+        // perd au plus une periode
         if (playtime != null) {
+            Duration write = Duration.ofSeconds(config.playtimeWriteSeconds);
             proxy.getScheduler().buildTask(this, playtime::checkpoint)
-                .delay(Duration.ofSeconds(300))
-                .repeat(Duration.ofSeconds(300))
+                .delay(write)
+                .repeat(write)
                 .schedule();
         }
     }
@@ -122,8 +125,9 @@ public class SHTrackDomains {
 
     /**
      * Relit config.yml et messages.yml, lus tous les deux avant que quoi que ce soit change. Le domaine, les sources, la
-     * table AuthMe, la fenêtre des nouveaux joueurs et les textes sont repris tout de suite ; la base de données et les
-     * serveurs de temps de jeu ne se relisent qu'au démarrage. data.yml n'est pas relu : les compteurs en mémoire font foi.
+     * table AuthMe, la fenêtre des nouveaux joueurs, les statistiques et les textes sont repris tout de suite ; la base de
+     * données, le temps de jeu et l'intervalle de sauvegarde ne se relisent qu'au démarrage. data.yml n'est pas relu :
+     * les compteurs en mémoire font foi.
      */
     ReloadResult reload() {
         PluginConfig fresh;
@@ -151,6 +155,8 @@ public class SHTrackDomains {
             if (!old.dbUser.equals(fresh.dbUser)) restart.add("base-de-donnees.utilisateur");
             if (!old.dbPassword.equals(fresh.dbPassword)) restart.add("base-de-donnees.mot-de-passe");
             if (!old.playtimeServers.equals(fresh.playtimeServers)) restart.add("temps-de-jeu.serveurs");
+            if (old.playtimeWriteSeconds != fresh.playtimeWriteSeconds) restart.add("temps-de-jeu.ecriture-secondes");
+            if (old.saveSeconds != fresh.saveSeconds) restart.add("sauvegarde-secondes");
         }
         logger.info("Configuration et messages rechargés ({} adresses connues).", fresh.sources.size());
         return new ReloadResult(null, null, List.copyOf(restart));
@@ -240,6 +246,11 @@ public class SHTrackDomains {
 
     Messages messages() {
         return messages;
+    }
+
+    /** Réglages en cours, null si config.yml était illisible au démarrage. */
+    PluginConfig config() {
+        return config;
     }
 
     ProxyServer proxy() {

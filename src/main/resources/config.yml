@@ -6,12 +6,12 @@
 # Commandes (alias /shtd ; les textes sont dans messages.yml) :
 #   /shtrackdomains list                 Domaines utilisés, joueurs en ligne et connexions au total.
 #   /shtrackdomains show <domaine>       Joueurs connectés via ce domaine.
-#   /shtrackdomains sources [jours]      Nouveaux joueurs et connexions par source (30 jours par défaut).
+#   /shtrackdomains sources [jours]      Nouveaux joueurs et connexions par source (par défaut : statistiques.jours-par-defaut).
 #   /shtrackdomains player <pseudo>      Source, historique et temps de jeu d'un joueur (ancien nom : joueur).
 #   /shtrackdomains reload               Relit config.yml et messages.yml. Appliqué tout de suite : domaine, sources,
-#                                        table-authme, nouveau-joueur-heures. Demande un redémarrage du proxy :
-#                                        base-de-donnees (actif, url, utilisateur, mot-de-passe) et temps-de-jeu.serveurs.
-#                                        data.yml (compteurs) n'est jamais relu.
+#                                        statistiques, table-authme, nouveau-joueur-heures. Demande un redémarrage du
+#                                        proxy : base-de-donnees (actif, url, utilisateur, mot-de-passe), temps-de-jeu
+#                                        et sauvegarde-secondes. data.yml (compteurs) n'est jamais relu.
 #
 # Permissions (LuckPerms du proxy) : shtrackdomains.admin.<sous-commande> pour une sous-commande, ou
 # shtrackdomains.admin pour toutes :
@@ -40,6 +40,13 @@ sources:
   example.com: direct (example.com)
   127.0.0.1: local
 
+# /shtrackdomains sources
+statistiques:
+  # Période affichée quand aucun nombre de jours n'est donné, en jours.
+  jours-par-defaut: 30
+  # Sources affichées au plus par tableau (les plus fréquentes d'abord).
+  lignes-max: 25
+
 base-de-donnees:
   # false : seuls les compteurs de data.yml (/shtd list) fonctionnent.
   actif: true
@@ -58,3 +65,9 @@ temps-de-jeu:
   # sur survie dans les 14 premiers jours »). Liste vide ou clé absente : pas de mesure.
   serveurs:
     - survie
+  # Le temps de jeu en cours est écrit dans la base toutes les N secondes (et à l'arrêt du proxy) :
+  # un arrêt brutal en perd au plus autant.
+  ecriture-secondes: 300
+
+# Les compteurs de /shtrackdomains list sont écrits dans data.yml toutes les N secondes (et à l'arrêt du proxy).
+sauvegarde-secondes: 300

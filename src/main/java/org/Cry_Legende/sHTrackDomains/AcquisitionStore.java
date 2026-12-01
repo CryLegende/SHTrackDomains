@@ -28,7 +28,7 @@ final class AcquisitionStore {
 
     // Connexion à la base : réglages du démarrage
     private final PluginConfig config;
-    // Table AuthMe et fenêtre des nouveaux joueurs : remplacés par /shtrackdomains reload
+    // Table AuthMe, fenêtre des nouveaux joueurs et lignes max des statistiques : remplacés par /shtrackdomains reload
     private volatile PluginConfig live;
     private final Logger logger;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
@@ -150,13 +150,13 @@ final class AcquisitionStore {
         return query("SELECT p.first_source, COUNT(*), SUM(a.username IS NOT NULL), SUM(p.days_seen >= 2), SUM(p.days_seen >= 3)"
             + " FROM sh_acq_players p LEFT JOIN " + live.authmeTable + " a ON a.username = p.name"
             + " WHERE p.new_player = 1 AND p.first_seen >= NOW() - INTERVAL ? DAY"
-            + " GROUP BY p.first_source ORDER BY 2 DESC LIMIT 25", days);
+            + " GROUP BY p.first_source ORDER BY 2 DESC LIMIT " + live.maxRows, days);
     }
 
     /** Connexions (tous joueurs) par source sur N jours : connexions, joueurs distincts. */
     CompletableFuture<List<String[]>> loginsBySource(int days) {
         return query("SELECT source, COUNT(*), COUNT(DISTINCT name) FROM sh_acq_logins"
-            + " WHERE ts >= NOW() - INTERVAL ? DAY GROUP BY source ORDER BY 2 DESC LIMIT 25", days);
+            + " WHERE ts >= NOW() - INTERVAL ? DAY GROUP BY source ORDER BY 2 DESC LIMIT " + live.maxRows, days);
     }
 
     /** Fiche d'un joueur. */

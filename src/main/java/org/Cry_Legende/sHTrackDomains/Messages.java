@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,23 +30,13 @@ final class Messages {
     }
 
     /**
-     * Lit messages.yml, créé avec les textes du jar s'il manque. Un fichier illisible lève une exception : l'appelant
-     * garde alors ses textes actuels.
+     * Lit messages.yml, créé avec les textes du jar s'il manque et complété des textes nouveaux du jar. Un fichier
+     * illisible lève une exception : l'appelant garde alors ses textes actuels.
      */
     static Messages load(Path dataFolder, Logger logger) throws IOException {
-        Path file = dataFolder.resolve("messages.yml");
-        if (!Files.exists(file)) {
-            Files.createDirectories(dataFolder);
-            try (InputStream in = Messages.class.getResourceAsStream("/messages.yml")) {
-                if (in == null) {
-                    throw new IOException("messages.yml absent du jar");
-                }
-                Files.copy(in, file);
-            }
-            logger.info("messages.yml cree avec les textes par defaut.");
-        }
+        String text = PluginConfig.readFile(dataFolder, "messages.yml", logger);
         Map<String, String> merged = new HashMap<>(jarTexts());
-        merged.putAll(read(file));
+        merged.putAll(flatten(new Yaml().load(text)));
         return new Messages(Map.copyOf(merged));
     }
 
@@ -73,12 +62,6 @@ final class Messages {
             try (Reader reader = new java.io.InputStreamReader(in, StandardCharsets.UTF_8)) {
                 return flatten(new Yaml().load(reader));
             }
-        }
-    }
-
-    private static Map<String, String> read(Path file) throws IOException {
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            return flatten(new Yaml().load(reader));
         }
     }
 
