@@ -19,7 +19,7 @@ import java.util.concurrent.CompletableFuture;
  */
 class ShTrackDomainsCommand implements SimpleCommand {
 
-    private static final List<String> SUBCOMMANDS = List.of("list", "show", "sources", "player", "reload");
+    private static final List<String> SUBCOMMANDS = List.of("list", "show", "sources", "player", "verifier", "reload");
     private static final String ADMIN_PERMISSION = "shtrackdomains.admin";
 
     private final SHTrackDomains plugin;
@@ -41,6 +41,9 @@ class ShTrackDomainsCommand implements SimpleCommand {
         String sub = word.toLowerCase(Locale.ROOT);
         if (sub.equals("joueur")) {
             return "player";
+        }
+        if (sub.equals("check")) {
+            return "verifier";
         }
         return SUBCOMMANDS.contains(sub) ? sub : null;
     }
@@ -143,6 +146,19 @@ class ShTrackDomainsCommand implements SimpleCommand {
                 send(sender, "reload-done");
                 if (!result.restart().isEmpty()) {
                     send(sender, "reload-restart", "keys", String.join(", ", result.restart()));
+                }
+            }
+            case "verifier" -> {
+                if (args.length < 2) {
+                    send(sender, "usage-verifier");
+                    return;
+                }
+                PluginConfig cfg = plugin.config();
+                String host = PluginConfig.normalizeHost(args[1]);
+                send(sender, cfg.adresses.accepte(host) ? "verifier-acceptee" : "verifier-refusee",
+                    "host", host, "source", cfg.sourceOf(host));
+                if (!cfg.adresses.actif()) {
+                    send(sender, "verifier-coupe");
                 }
             }
             case "show" -> {

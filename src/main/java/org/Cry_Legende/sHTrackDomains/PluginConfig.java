@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +39,9 @@ final class PluginConfig {
     final int saveSeconds;
     final int defaultDays;
     final int maxRows;
+    final AdressesAcceptees adresses;
+    final boolean journalRefus;
+    final boolean journalAcceptees;
 
     private PluginConfig(Map<?, ?> root) {
         this.baseDomain = normalizeHost(String.valueOf(get(root, "domaine", "skyhand.fr")));
@@ -77,11 +81,22 @@ final class PluginConfig {
         Map<?, ?> stats = root.get("statistiques") instanceof Map<?, ?> sm ? sm : Map.of();
         this.defaultDays = Math.clamp(positive(get(stats, "jours-par-defaut", 30), 30), 1, 3650);
         this.maxRows = positive(get(stats, "lignes-max", 25), 25);
+
+        Map<?, ?> filtre = root.get("adresses-acceptees") instanceof Map<?, ?> fm ? fm : Map.of();
+        List<String> supplementaires = new ArrayList<>();
+        if (filtre.get("supplementaires") instanceof List<?> list) {
+            list.forEach(line -> supplementaires.add(String.valueOf(line)));
+        }
+        this.adresses = new AdressesAcceptees(Boolean.parseBoolean(String.valueOf(get(filtre, "actif", "true"))),
+            baseDomain, this.sources.keySet(), supplementaires);
+        this.journalRefus = Boolean.parseBoolean(String.valueOf(get(filtre, "journal-refus", "true")));
+        this.journalAcceptees = Boolean.parseBoolean(String.valueOf(get(filtre, "journal-acceptees", "false")));
     }
 
     static PluginConfig load(Path dataFolder, Logger logger) throws IOException {
         // « sources » et « temps-de-jeu.serveurs » sont des listes propres au serveur : jamais d'exemple du jar
-        Object loaded = new Yaml().load(readFile(dataFolder, "config.yml", logger, "sources", "temps-de-jeu.serveurs"));
+        Object loaded = new Yaml().load(readFile(dataFolder, "config.yml", logger, "sources", "temps-de-jeu.serveurs",
+            "adresses-acceptees.supplementaires"));
         return new PluginConfig(loaded instanceof Map<?, ?> root ? root : Map.of());
     }
 

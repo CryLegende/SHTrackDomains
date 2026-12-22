@@ -8,6 +8,7 @@
 #   /shtrackdomains show <domaine>       Joueurs connectés via ce domaine.
 #   /shtrackdomains sources [jours]      Nouveaux joueurs et connexions par source (par défaut : statistiques.jours-par-defaut).
 #   /shtrackdomains player <pseudo>      Source, historique et temps de jeu d'un joueur (ancien nom : joueur).
+#   /shtrackdomains verifier <adresse>   Dit si une adresse de connexion est acceptée et à quelle source elle est rattachée.
 #   /shtrackdomains reload               Relit config.yml et messages.yml. Appliqué tout de suite : domaine, sources,
 #                                        statistiques, table-authme, nouveau-joueur-heures. Demande un redémarrage du
 #                                        proxy : base-de-donnees (actif, url, utilisateur, mot-de-passe), temps-de-jeu
@@ -16,7 +17,7 @@
 # Permissions (LuckPerms du proxy) : shtrackdomains.admin.<sous-commande> pour une sous-commande, ou
 # shtrackdomains.admin pour toutes :
 #   shtrackdomains.admin.list, shtrackdomains.admin.show, shtrackdomains.admin.sources, shtrackdomains.admin.player,
-#   shtrackdomains.admin.reload
+#   shtrackdomains.admin.verifier, shtrackdomains.admin.reload
 #
 # Attention aux enregistrements SRV : le client Minecraft envoie la CIBLE du SRV, pas l'adresse
 # tapée. example.com et play.example.com doivent donc pointer vers des cibles distinctes
@@ -26,7 +27,7 @@
 # C'est ce qui sert pour les créateurs (pseudo.example.com) et les campagnes ; la liste des créateurs,
 # leurs campagnes, leurs statistiques et le cadeau de première connexion sont gérés par le site
 # (plugin skyhandcreators, panel « Créateurs »).
-# Il faut l'enregistrement DNS générique *.example.com et « *.example.com » dans hostname-whitelist.
+# Il faut l'enregistrement DNS générique *.example.com ; ses adresses sont acceptées (adresses-acceptees).
 domaine: example.com
 
 # Adresse exacte -> nom de la source dans /shtd sources.
@@ -39,6 +40,21 @@ sources:
   # Clients qui ne suivent pas le SRV (launchers tiers)
   example.com: direct (example.com)
   127.0.0.1: local
+
+# Adresses de connexion. Une connexion par une adresse qui n'est pas acceptée est refusée avant l'authentification
+# (texte adresse-refusee de messages.yml), et la liste des serveurs n'affiche que adresse-invalide, sans joueurs, version
+# ni icône. Sont toujours acceptés : le domaine de base, tous ses sous-domaines (*.example.com) et chaque adresse de
+# « sources ». Majuscules et point final sans importance.
+adresses-acceptees:
+  # false : toutes les adresses sont acceptées.
+  actif: true
+  # Adresses acceptées en plus, une par ligne. « * » vaut n'importe quels caractères (192.168.1.*).
+  supplementaires:
+    - localhost
+  # Écrit dans la console du proxy chaque connexion refusée (pseudo, adresse tapée, adresse IP du joueur).
+  journal-refus: true
+  # Écrit aussi chaque connexion acceptée.
+  journal-acceptees: false
 
 # /shtrackdomains sources
 statistiques:

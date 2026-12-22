@@ -14,6 +14,17 @@ no-permission: '&cVous n''avez pas la permission.'
 usage: '&cUsage: /shtrackdomains <{subcommands}> [domaine|jours|pseudo]'
 usage-show: '&cUsage: /shtrackdomains show <domaine>'
 usage-player: '&cUsage: /shtrackdomains player <pseudo>'
+usage-verifier: '&cUsage: /shtrackdomains verifier <adresse>'
+
+# Adresse de connexion refusée (config.yml, adresses-acceptees). {host} : l'adresse tapée par le joueur
+adresse-refusee: '&fVeuillez utiliser l''adresse IP &cexample.com &fpour vous connecter !'
+# Texte de la liste des serveurs pour une adresse refusée (à la place de la description, des joueurs et de l'icône)
+adresse-invalide: '&cAdresse invalide. Utilisez example.com'
+
+# /shtrackdomains verifier. {host} : l'adresse examinée, {source} : la source que ses connexions auraient
+verifier-acceptee: '{prefix}&f{host} &7: &aadresse acceptée &8(source : &f{source}&8)'
+verifier-refusee: '{prefix}&f{host} &7: &cadresse refusée'
+verifier-coupe: '{prefix}&6Le filtre est coupé (adresses-acceptees.actif: false) : toutes les adresses passent.'
 
 # /shtrackdomains list. {domain}, {online} : joueurs en ligne, {total} : connexions au total
 list-header: '&aListe des domaines utilisés :'

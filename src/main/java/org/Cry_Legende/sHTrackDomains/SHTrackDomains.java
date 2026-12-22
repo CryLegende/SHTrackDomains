@@ -4,6 +4,9 @@ import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.PostLoginEvent;
+import com.velocitypowered.api.event.connection.PreLoginEvent;
+import com.velocitypowered.api.event.proxy.ProxyPingEvent;
+import com.velocitypowered.api.proxy.server.ServerPing;
 import com.velocitypowered.api.event.player.ServerConnectedEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
@@ -30,8 +33,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Plugin(
     id = "shtrackdomains",
     name = "SHTrackDomains",
-    version = "3.3.0-velocity",
-    description = "Statistiques de connexion et d'acquisition par domaine",
+    version = "3.4.0-velocity",
+    description = "Adresses de connexion du réseau : refus des adresses inconnues et statistiques d'acquisition par domaine",
     authors = {"Cry_Legende"}
 )
 public class SHTrackDomains {
@@ -205,6 +208,57 @@ public class SHTrackDomains {
                 onlineCount.merge(domain, 1, Integer::sum);
             });
         }
+    }
+
+    /** Dans la liste des serveurs : en dernier, après MiniMOTD, PremiumVanish et la version affichée par SHVersions. */
+    private static final short ORDRE_LISTE = -32768;
+    /** Refus à la connexion : tôt, après Floodgate (EARLY), avant les plugins d'authentification (NORMAL). */
+    private static final short ORDRE_CONNEXION = 1100;
+
+    /** Adresse non acceptée : refusée avant l'authentification, avec le texte « adresse-refusee ». */
+    @Subscribe(priority = ORDRE_CONNEXION)
+    public void onPreLogin(PreLoginEvent event) {
+        PluginConfig cfg = config;
+        if (cfg == null || !cfg.adresses.actif() || !event.getResult().isAllowed()) {
+            return;
+        }
+        String host = event.getConnection().getVirtualHost().map(InetSocketAddress::getHostString).orElse("");
+        if (cfg.adresses.accepte(host)) {
+            if (cfg.journalAcceptees) {
+                logger.info("{} accepte : adresse {}", event.getUsername(), shown(host));
+            }
+            return;
+        }
+        if (cfg.journalRefus) {
+            logger.info("{} refuse : adresse {} ({})", event.getUsername(), shown(host),
+                event.getConnection().getRemoteAddress().getAddress().getHostAddress());
+        }
+        event.setResult(PreLoginEvent.PreLoginComponentResult.denied(messages.get("adresse-refusee", "host", shown(host))));
+    }
+
+    /** Adresse non acceptée : la liste des serveurs ne montre que le texte « adresse-invalide », sans joueurs ni version ni icône. */
+    @Subscribe(priority = ORDRE_LISTE)
+    public void onPing(ProxyPingEvent event) {
+        PluginConfig cfg = config;
+        if (cfg == null || !cfg.adresses.actif()) {
+            return;
+        }
+        String host = event.getConnection().getVirtualHost().map(InetSocketAddress::getHostString).orElse("");
+        if (cfg.adresses.accepte(host)) {
+            return;
+        }
+        event.setPing(event.getPing().asBuilder()
+            .description(messages.get("adresse-invalide"))
+            .clearSamplePlayers().onlinePlayers(0).maximumPlayers(0)
+            .version(new ServerPing.Version(0, ""))
+            .clearFavicon()
+            .build());
+    }
+
+    /** Adresse tapée, sans caractère de contrôle ni rien après le premier octet nul (marqueurs Forge, Floodgate). */
+    private static String shown(String host) {
+        String h = PluginConfig.normalizeHost(host);
+        return h.isEmpty() ? "(aucune)" : h.replaceAll("\\p{Cntrl}", "?");
     }
 
     @Subscribe
