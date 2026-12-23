@@ -95,8 +95,8 @@ final class PluginConfig {
 
     static PluginConfig load(Path dataFolder, Logger logger) throws IOException {
         // « sources » et « temps-de-jeu.serveurs » sont des listes propres au serveur : jamais d'exemple du jar
-        Object loaded = new Yaml().load(readFile(dataFolder, "config.yml", logger, "sources", "temps-de-jeu.serveurs",
-            "adresses-acceptees.supplementaires"));
+        Object loaded = new Yaml().load(FusionYaml.lecteur(readFile(dataFolder, "config.yml", logger, "sources",
+            "temps-de-jeu.serveurs", "adresses-acceptees.supplementaires")));
         return new PluginConfig(loaded instanceof Map<?, ?> root ? root : Map.of());
     }
 
@@ -125,7 +125,7 @@ final class PluginConfig {
             text = text.substring(1);
         }
         // Erreur de syntaxe : levée ici, avant toute écriture
-        new Yaml().load(text);
+        new Yaml().load(FusionYaml.lecteur(text));
         FusionYaml.Resultat merge = FusionYaml.completer(text, jar, List.of(contents));
         if (merge.erreur != null) {
             logger.warn("{} : options nouvelles non ajoutees ({}).", name, merge.erreur);

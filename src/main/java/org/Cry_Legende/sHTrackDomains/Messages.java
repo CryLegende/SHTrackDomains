@@ -36,7 +36,7 @@ final class Messages {
     static Messages load(Path dataFolder, Logger logger) throws IOException {
         String text = PluginConfig.readFile(dataFolder, "messages.yml", logger);
         Map<String, String> merged = new HashMap<>(jarTexts());
-        merged.putAll(flatten(new Yaml().load(text)));
+        merged.putAll(flatten(new Yaml().load(FusionYaml.lecteur(text))));
         return new Messages(Map.copyOf(merged));
     }
 
