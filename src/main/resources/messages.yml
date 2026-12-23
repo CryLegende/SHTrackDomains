@@ -63,3 +63,8 @@ database-error: '{prefix}&cErreur de base : &7{error}'
 reload-done: '{prefix}&aConfiguration et messages rechargés.'
 reload-error: '{prefix}&cRechargement annulé, {file} est illisible : {error}'
 reload-restart: '{prefix}&6Redémarrage du proxy nécessaire pour : &f{keys}&6.'
+
+# Alerte Discord (section alerte de config.yml). {nombre} de pseudos, {minutes} de la période, {version} la plus
+# fréquente, {adresses} tapées avec leur nombre de pseudos.
+alerte-discord: "**SHTrackDomains** : {nombre} joueurs refusés pour leur adresse de connexion en {minutes} minutes au plus. Version la plus fréquente : {version}. Adresses tapées : {adresses}.\nSi ce sont de vrais joueurs : ajoutez l'adresse dans `adresses-acceptees.supplementaires`, puis `/shtd reload`."
+alerte-version-inconnue: "inconnue du proxy (trop récente ou trop ancienne)"

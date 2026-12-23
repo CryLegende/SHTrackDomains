@@ -20,6 +20,10 @@ Les mêmes adresses servent à deux choses. Une connexion par une adresse que le
 
 Utilisé sur : **Proxy**.
 
+## Alerte au staff
+
+Quand `alerte.joueurs` pseudos différents sont refusés pour leur adresse dans la même période (`alerte.periode-minutes`), un message part sur le webhook `alerte.webhook` avec les adresses tapées et la version du jeu la plus fréquente. Les adresses en chiffres ne comptent pas. Une alerte par période au plus.
+
 ## Adresses acceptées
 
 - Sont acceptés : le `domaine` de base, tous ses sous-domaines (`*.domaine`, ce qui couvre les adresses de créateurs et de campagnes), chaque adresse de `sources` et les lignes de `adresses-acceptees.supplementaires` (`*` vaut n'importe quels caractères). Majuscules, point final et port n'ont aucune importance.

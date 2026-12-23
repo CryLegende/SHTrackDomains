@@ -42,6 +42,10 @@ final class PluginConfig {
     final AdressesAcceptees adresses;
     final boolean journalRefus;
     final boolean journalAcceptees;
+    final String alerteWebhook;
+    final String alerteNom;
+    final int alerteSeuil;
+    final int alerteMinutes;
 
     private PluginConfig(Map<?, ?> root) {
         this.baseDomain = normalizeHost(String.valueOf(get(root, "domaine", "skyhand.fr")));
@@ -91,6 +95,12 @@ final class PluginConfig {
             baseDomain, this.sources.keySet(), supplementaires);
         this.journalRefus = Boolean.parseBoolean(String.valueOf(get(filtre, "journal-refus", "true")));
         this.journalAcceptees = Boolean.parseBoolean(String.valueOf(get(filtre, "journal-acceptees", "false")));
+
+        Map<?, ?> alerte = root.get("alerte") instanceof Map<?, ?> am ? am : Map.of();
+        this.alerteWebhook = String.valueOf(get(alerte, "webhook", ""));
+        this.alerteNom = String.valueOf(get(alerte, "nom", "SkyHand"));
+        this.alerteSeuil = alerte.get("joueurs") instanceof Number n ? n.intValue() : 5;
+        this.alerteMinutes = positive(get(alerte, "periode-minutes", 60), 60);
     }
 
     static PluginConfig load(Path dataFolder, Logger logger) throws IOException {

@@ -56,6 +56,19 @@ adresses-acceptees:
   # Écrit aussi chaque connexion acceptée.
   journal-acceptees: false
 
+# Le staff est prévenu sur Discord quand plusieurs pseudos différents sont refusés pour leur adresse dans la même
+# période (une nouvelle version du jeu, un enregistrement DNS cassé...). Les adresses en chiffres (celle du serveur,
+# visée par les robots) ne comptent pas. Une alerte par période au plus.
+alerte:
+  # Adresse du webhook d'un salon technique du Discord du staff ; vide : rien n'est envoyé
+  webhook: "CHANGE_ME"
+  # Nom affiché par le webhook
+  nom: "SkyHand"
+  # Pseudos différents refusés avant l'alerte ; 0 : aucune alerte
+  joueurs: 5
+  # Durée de la période, en minutes
+  periode-minutes: 60
+
 # /shtrackdomains sources
 statistiques:
   # Période affichée quand aucun nombre de jours n'est donné, en jours.

@@ -7,6 +7,7 @@ import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.event.proxy.ProxyPingEvent;
 import com.velocitypowered.api.proxy.server.ServerPing;
+import com.velocitypowered.api.network.ProtocolVersion;
 import com.velocitypowered.api.event.player.ServerConnectedEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
@@ -33,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Plugin(
     id = "shtrackdomains",
     name = "SHTrackDomains",
-    version = "3.4.0-velocity",
+    version = "3.5.0-velocity",
     description = "Adresses de connexion du réseau : refus des adresses inconnues et statistiques d'acquisition par domaine",
     authors = {"Cry_Legende"}
 )
@@ -50,6 +51,7 @@ public class SHTrackDomains {
     private final ProxyServer proxy;
     private final Logger logger;
     private final Path dataFolder;
+    private final AlerteRefus alerte = new AlerteRefus();
 
     private DataManager dataManager;
     // Remplacés d'un bloc par /shtrackdomains reload
@@ -234,6 +236,40 @@ public class SHTrackDomains {
                 event.getConnection().getRemoteAddress().getAddress().getHostAddress());
         }
         event.setResult(PreLoginEvent.PreLoginComponentResult.denied(messages.get("adresse-refusee", "host", shown(host))));
+        try {
+            compterRefus(cfg, event, host);
+        } catch (RuntimeException e) {
+            logger.warn("Refus de {} non compte : {}", event.getUsername(), e.toString());
+        }
+    }
+
+    /** Prévient le staff quand plusieurs pseudos sont refusés dans la même période. */
+    private void compterRefus(PluginConfig cfg, PreLoginEvent event, String host) {
+        ProtocolVersion protocol = event.getConnection().getProtocolVersion();
+        String version = protocol.isUnknown() ? messages.raw("alerte-version-inconnue")
+            : protocol.getMostRecentSupportedVersion();
+        AlerteRefus.Bilan bilan = alerte.noter(System.currentTimeMillis(), event.getUsername(),
+            PluginConfig.normalizeHost(host).replaceAll("\\p{Cntrl}", "?"), version,
+            cfg.alerteSeuil, Duration.ofMinutes(cfg.alerteMinutes).toMillis());
+        if (bilan == null) {
+            return;
+        }
+        String adresses = bilan.adresses().stream()
+            .map(e -> "`" + e.getKey().replace('`', '\'') + "` (" + e.getValue() + ")")
+            .collect(java.util.stream.Collectors.joining(", "));
+        String contenu = messages.raw("alerte-discord")
+            .replace("{nombre}", String.valueOf(bilan.pseudos().size()))
+            .replace("{minutes}", String.valueOf(cfg.alerteMinutes))
+            .replace("{version}", bilan.version())
+            .replace("{adresses}", adresses);
+        logger.warn("{} pseudos refuses pour leur adresse en {} minutes au plus : {}", bilan.pseudos().size(),
+            cfg.alerteMinutes, String.join(", ", bilan.pseudos()));
+        proxy.getScheduler().buildTask(this, () -> {
+            String erreur = Webhook.envoyer(cfg.alerteWebhook, cfg.alerteNom, contenu);
+            if (erreur != null) {
+                logger.warn("Alerte Discord non envoyee : {}", erreur);
+            }
+        }).schedule();
     }
 
     /** Adresse non acceptée : la liste des serveurs ne montre que le texte « adresse-invalide », sans joueurs ni version ni icône. */
