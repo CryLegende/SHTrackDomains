@@ -56,8 +56,7 @@ Les tables `sh_acq_*` ne sont pas créées par le plugin. L'utilisateur MariaDB 
 | `/shtrackdomains sources [jours]` | `/shtd` | Nouveaux joueurs par source (venus, inscrits, revenus un 2e jour, vus 3 jours et plus) et connexions par source. | `shtrackdomains.admin.sources` |
 | `/shtrackdomains player <pseudo>` | `/shtd` | Source, historique et temps de jeu d'un joueur (la sous-commande `joueur` marche aussi). | `shtrackdomains.admin.player` |
 | `/shtrackdomains verifier <adresse>` | `/shtd` | Dit si une adresse de connexion est acceptée et à quelle source elle est rattachée. | `shtrackdomains.admin.verifier` |
-| `/shtrackdomains reload` | `/shtd` | Relit `config.yml` et `messages.yml`. La base de données et `temps-de-jeu.serveurs` demandent un redémarrage du proxy ; `data.yml` n'est jamais relu. | `shtrackdomains.admin.verifier` | `/shtrackdomains verifier`. | `false` |
-| `shtrackdomains.admin.reload` |
+| `/shtrackdomains reload` | `/shtd` | Relit `config.yml` et `messages.yml`. La base de données et `temps-de-jeu.serveurs` demandent un redémarrage du proxy ; `data.yml` n'est jamais relu. | `shtrackdomains.admin.reload` |
 
 Les textes sont dans `messages.yml` (créé au premier démarrage).
 
